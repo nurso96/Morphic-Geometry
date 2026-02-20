@@ -69,21 +69,21 @@ class MorphicField:
             return FieldState.COLLAPSED
         return FieldState.CONSTRAINED
 
-    def describe(self, kind: ConstraintKind, **params: Any) -> str:
+    def describe(self, constraint_kind: ConstraintKind, **params: Any) -> str:
         """Add a constraint to the field, narrowing possible geometry.
 
         This is the primary API for building geometry from language.
         Each call appends an immutable constraint to the graph.
 
         Args:
-            kind: What category of constraint (CLASS, DIMENSION, etc.)
+            constraint_kind: What category of constraint (CLASS, DIMENSION, etc.)
             **params: Key-value pairs describing the constraint.
 
         Returns:
             The constraint's unique id.
         """
         self._invalidate_collapse()
-        return self._graph.add(kind, params)
+        return self._graph.add(constraint_kind, params)
 
     def retract(self, constraint_id: str) -> None:
         """Retract a constraint (soft delete).
@@ -140,8 +140,8 @@ class MorphicField:
 
         target_type = target.get("type", "")
         if target_type == "mesh":
-            from morphic.collapse.primitives import collapse_to_mesh
-            result = collapse_to_mesh(self._graph.active_constraints())
+            from morphic.collapse.solver import solve
+            result = solve(self._graph.active_constraints())
         else:
             raise ValueError(f"Unknown collapse target type: {target_type!r}")
 

@@ -8,7 +8,6 @@ full history and makes the system auditable.
 
 from __future__ import annotations
 
-import itertools
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any
@@ -39,25 +38,33 @@ class ConstraintKind(Enum):
     OPTIMIZATION = auto()
 
 
+_DICT_MARKER = "__dict__"
+
+
 def _freeze(obj: Any) -> Any:
-    """Recursively freeze a value for immutable storage."""
+    """Recursively freeze a value for immutable storage.
+
+    Dicts are tagged with a sentinel marker to distinguish them from
+    frozen lists/tuples during thaw. This prevents ambiguity when
+    params contain lists of pairs (e.g. profile coordinates).
+    """
     if isinstance(obj, dict):
-        return tuple(sorted((k, _freeze(v)) for k, v in obj.items()))
+        return (_DICT_MARKER, tuple(sorted((k, _freeze(v)) for k, v in obj.items())))
     if isinstance(obj, (list, tuple)):
         return tuple(_freeze(v) for v in obj)
     return obj
 
 
 def _thaw(obj: Any) -> Any:
-    """Reverse of _freeze — convert frozen tuples back to dicts/lists."""
-    if isinstance(obj, tuple) and obj and isinstance(obj[0], tuple) and len(obj[0]) == 2:
-        # Looks like a frozen dict — all elements are (key, value) pairs
-        try:
-            return {k: _thaw(v) for k, v in obj}
-        except (ValueError, TypeError):
-            return tuple(_thaw(v) for v in obj)
+    """Reverse of _freeze — convert frozen tuples back to dicts/lists.
+
+    Tagged tuples (starting with _DICT_MARKER) become dicts.
+    Untagged tuples become lists (preserving nested structure).
+    """
     if isinstance(obj, tuple):
-        return tuple(_thaw(v) for v in obj)
+        if len(obj) >= 1 and obj[0] == _DICT_MARKER:
+            return {k: _thaw(v) for k, v in obj[1]}
+        return [_thaw(v) for v in obj]
     return obj
 
 
@@ -86,7 +93,10 @@ class Constraint:
     @property
     def params_dict(self) -> dict[str, Any]:
         """Return params as a regular dict."""
-        return dict(_thaw(self.params)) if self.params else {}
+        if not self.params:
+            return {}
+        result = _thaw(self.params)
+        return result if isinstance(result, dict) else {}
 
     def __repr__(self) -> str:
         return (
@@ -109,7 +119,7 @@ class ConstraintGraph:
     def __init__(self) -> None:
         self._constraints: dict[str, Constraint] = {}
         self._edges: dict[str, set[str]] = {}  # child -> set of parent ids
-        self._counter = itertools.count()
+        self._counter: int = 0
 
     def add(self, kind: ConstraintKind, params: dict[str, Any] | None = None) -> str:
         """Append a constraint to the graph.
@@ -125,10 +135,11 @@ class ConstraintGraph:
         frozen_params = _freeze(params or {})
         c = Constraint(
             id=cid,
-            timestamp=next(self._counter),
+            timestamp=self._counter,
             kind=kind,
             params=frozen_params,
         )
+        self._counter += 1
         self._constraints[cid] = c
         self._edges[cid] = set()
         return cid
@@ -275,9 +286,7 @@ class ConstraintGraph:
         return {
             "constraints": constraints,
             "edges": edges,
-            "counter": next(itertools.count(max(
-                (c.timestamp for c in self._constraints.values()), default=-1
-            ) + 1)),
+            "counter": self._counter,
         }
 
     @classmethod
@@ -305,5 +314,5 @@ class ConstraintGraph:
         for child, parents in data.get("edges", {}).items():
             graph._edges.setdefault(child, set()).update(parents)
 
-        graph._counter = itertools.count(max_ts + 1)
+        graph._counter = max_ts + 1
         return graph

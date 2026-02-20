@@ -29,9 +29,10 @@ morphic/
 ├── parser.py         # NL → constraint extraction (structured, not LLM-dependent)
 ├── collapse/
 │   ├── __init__.py
-│   ├── mesh.py       # Collapse to triangle mesh
-│   ├── primitives.py # Primitive geometry generators (box, cylinder, sphere, extrude)
-│   └── boolean.py    # Boolean operations on collapsed geometry
+│   ├── primitives.py # Primitive geometry generators (box, cylinder, sphere)
+│   ├── boolean.py    # Boolean mesh operations (union, subtract, intersect)
+│   ├── extrude.py    # Profile extrusion and revolution
+│   └── solver.py     # Constraint → geometry resolver (orchestrates everything)
 ├── interface.py      # Interface contracts between forked fields
 ├── log.py            # Constraint log (append-only, YAML serialization)
 └── manifest.py       # Manufacturing target declarations
@@ -39,6 +40,9 @@ tests/
 ├── test_field.py
 ├── test_constraints.py
 ├── test_collapse.py
+├── test_boolean.py
+├── test_extrude.py
+├── test_solver.py
 └── test_log.py
 ```
 
@@ -48,3 +52,5 @@ tests/
 - All constraints are append-only with retraction support (soft delete, not mutation).
 - Every public function needs a docstring explaining the morphic concept it implements.
 - Tests must prove statelessness — collapsing twice from the same constraints must produce identical output.
+- Boolean operations accept and return the standard mesh dict format: {"vertices": ndarray, "faces": ndarray, "manifold": bool}
+- The solver resolves constraints in dependency order: CLASS first, then DIMENSION, then FEATURE (booleans), then MODIFIER
