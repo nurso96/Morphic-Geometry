@@ -30,6 +30,7 @@ morphic/
 ├── constraints.py    # Constraint types, constraint graph (DAG)
 ├── parser.py         # NL → constraint extraction (regex-based, no LLM)
 ├── manifest.py       # Printer profiles, manufacturing validation
+├── interface.py      # Interface contracts, Assembly class, multi-part systems
 ├── collapse/
 │   ├── __init__.py
 │   ├── primitives.py # Primitive geometry generators (box, cylinder, sphere)
@@ -37,8 +38,8 @@ morphic/
 │   ├── extrude.py    # Profile extrusion and revolution
 │   ├── solver.py     # Constraint → geometry resolver (orchestrates everything)
 │   ├── mesh.py       # Mesh utilities (degenerate removal, bbox, optimization)
-│   └── stl.py        # Binary STL exporter (pure Python, computed normals)
-├── interface.py      # Interface contracts between forked fields
+│   ├── stl.py        # Binary STL exporter (pure Python, computed normals)
+│   └── transform.py  # Mesh transforms (translate, rotate, mirror, scale)
 ├── log.py            # Constraint log (append-only, YAML serialization)
 └── manifest.py       # Manufacturing target declarations
 tests/
@@ -53,6 +54,8 @@ tests/
 ├── test_parser.py
 ├── test_manifest.py
 ├── test_e2e.py
+├── test_transform.py
+├── test_interface.py
 └── test_log.py
 ```
 
@@ -67,3 +70,6 @@ tests/
 - Parser converts all units to mm internally
 - STL export uses binary format (not ASCII) for file size efficiency
 - Manufacturing validation returns warnings, never silently modifies geometry
+- Assembly fields collapse independently — no field knows about any other field's geometry
+- Interface contracts are relational constraints, not geometric dependencies
+- Mesh transforms are pure functions — they never modify the input mesh

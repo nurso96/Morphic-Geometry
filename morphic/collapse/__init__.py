@@ -18,6 +18,7 @@ from morphic.collapse.mesh import (
 from morphic.collapse.primitives import collapse_to_mesh
 from morphic.collapse.solver import solve
 from morphic.collapse.stl import export_stl, read_stl_header
+from morphic.collapse.transform import mirror, rotate, scale, translate
 
 __all__ = [
     "collapse_to_mesh",
@@ -29,12 +30,16 @@ __all__ = [
     "mesh_stats",
     "mesh_subtract",
     "mesh_union",
+    "mirror",
     "optimize_vertices",
     "point_in_mesh",
     "ray_triangle_intersect",
     "read_stl_header",
     "remove_degenerate_faces",
     "revolve_profile",
+    "rotate",
+    "scale",
     "solve",
+    "translate",
     "triangulate_polygon",
 ]
