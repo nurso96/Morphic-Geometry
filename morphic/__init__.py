@@ -6,6 +6,7 @@ Geometry does not exist until language summons it.
 from morphic.constraints import Constraint, ConstraintGraph, ConstraintKind
 from morphic.field import FieldState, MorphicField
 from morphic.log import ConstraintDelta, diff, load, save
+from morphic.parser import parse
 
 __all__ = [
     "Constraint",
@@ -16,5 +17,6 @@ __all__ = [
     "MorphicField",
     "diff",
     "load",
+    "parse",
     "save",
 ]

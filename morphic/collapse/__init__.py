@@ -8,17 +8,32 @@ from morphic.collapse.boolean import (
     ray_triangle_intersect,
 )
 from morphic.collapse.extrude import extrude_profile, revolve_profile, triangulate_polygon
+from morphic.collapse.mesh import (
+    compute_bounding_box,
+    compute_face_normal,
+    mesh_stats,
+    optimize_vertices,
+    remove_degenerate_faces,
+)
 from morphic.collapse.primitives import collapse_to_mesh
 from morphic.collapse.solver import solve
+from morphic.collapse.stl import export_stl, read_stl_header
 
 __all__ = [
     "collapse_to_mesh",
+    "compute_bounding_box",
+    "compute_face_normal",
+    "export_stl",
     "extrude_profile",
     "mesh_intersect",
+    "mesh_stats",
     "mesh_subtract",
     "mesh_union",
+    "optimize_vertices",
     "point_in_mesh",
     "ray_triangle_intersect",
+    "read_stl_header",
+    "remove_degenerate_faces",
     "revolve_profile",
     "solve",
     "triangulate_polygon",

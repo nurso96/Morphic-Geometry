@@ -11,7 +11,9 @@ A stateless natural-language geometric computation engine. Geometry does not exi
 
 ## Architecture
 ```
-Natural Language → Semantic Parser → Constraint Graph Engine → Collapse Function → Geometry/Toolpath
+Natural Language → Parser → Constraint Graph Engine → Collapse Function → Mesh → STL Export
+                                                                        ↓
+                                                              Manufacturing Validation
 ```
 
 ## Tech Stack
@@ -26,13 +28,16 @@ Natural Language → Semantic Parser → Constraint Graph Engine → Collapse Fu
 morphic/
 ├── field.py          # MorphicField class — the Ω primitive
 ├── constraints.py    # Constraint types, constraint graph (DAG)
-├── parser.py         # NL → constraint extraction (structured, not LLM-dependent)
+├── parser.py         # NL → constraint extraction (regex-based, no LLM)
+├── manifest.py       # Printer profiles, manufacturing validation
 ├── collapse/
 │   ├── __init__.py
 │   ├── primitives.py # Primitive geometry generators (box, cylinder, sphere)
 │   ├── boolean.py    # Boolean mesh operations (union, subtract, intersect)
 │   ├── extrude.py    # Profile extrusion and revolution
-│   └── solver.py     # Constraint → geometry resolver (orchestrates everything)
+│   ├── solver.py     # Constraint → geometry resolver (orchestrates everything)
+│   ├── mesh.py       # Mesh utilities (degenerate removal, bbox, optimization)
+│   └── stl.py        # Binary STL exporter (pure Python, computed normals)
 ├── interface.py      # Interface contracts between forked fields
 ├── log.py            # Constraint log (append-only, YAML serialization)
 └── manifest.py       # Manufacturing target declarations
@@ -43,6 +48,11 @@ tests/
 ├── test_boolean.py
 ├── test_extrude.py
 ├── test_solver.py
+├── test_mesh_utils.py
+├── test_stl.py
+├── test_parser.py
+├── test_manifest.py
+├── test_e2e.py
 └── test_log.py
 ```
 
@@ -54,3 +64,6 @@ tests/
 - Tests must prove statelessness — collapsing twice from the same constraints must produce identical output.
 - Boolean operations accept and return the standard mesh dict format: {"vertices": ndarray, "faces": ndarray, "manifold": bool}
 - The solver resolves constraints in dependency order: CLASS first, then DIMENSION, then FEATURE (booleans), then MODIFIER
+- Parser converts all units to mm internally
+- STL export uses binary format (not ASCII) for file size efficiency
+- Manufacturing validation returns warnings, never silently modifies geometry
