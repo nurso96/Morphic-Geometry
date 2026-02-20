@@ -108,3 +108,64 @@ class TestEndToEnd:
         assert stats["face_count"] == 12
         # Surface area of 50mm cube = 6 * 2500 = 15000 mm²
         assert np.isclose(stats["total_area"], 15000.0)
+
+
+class TestGenerativeEndToEnd:
+    """Full pipeline: text with optimization → STL."""
+
+    def test_lightweight_cube_to_stl(self, tmp_path):
+        """'a lightweight 50mm cube' → valid STL file."""
+        field = parse("a lightweight 50mm cube")
+        mesh = field.collapse({"type": "mesh"})
+        assert mesh["faces"].shape[0] > 0
+
+        stl_path = tmp_path / "lightweight.stl"
+        export_stl(mesh, stl_path)
+        info = read_stl_header(stl_path)
+        assert info["triangle_count"] == mesh["faces"].shape[0]
+
+    def test_lattice_cube_to_stl(self, tmp_path):
+        """'a 50mm cube with lattice' → valid STL file."""
+        field = parse("a 50mm cube with lattice")
+        mesh = field.collapse({"type": "mesh"})
+        assert mesh["faces"].shape[0] > 0
+
+        stl_path = tmp_path / "lattice.stl"
+        export_stl(mesh, stl_path)
+        info = read_stl_header(stl_path)
+        assert info["triangle_count"] > 0
+
+    def test_voronoi_cube_to_stl(self, tmp_path):
+        """'a 50mm cube with voronoi' → valid STL file."""
+        field = parse("a 50mm cube with voronoi")
+        mesh = field.collapse({"type": "mesh"})
+        assert mesh["faces"].shape[0] > 0
+
+        stl_path = tmp_path / "voronoi.stl"
+        export_stl(mesh, stl_path)
+        info = read_stl_header(stl_path)
+        assert info["triangle_count"] > 0
+
+    def test_deterministic_generative_stl(self, tmp_path):
+        """Same generative text produces identical STL twice."""
+        p1 = tmp_path / "a.stl"
+        p2 = tmp_path / "b.stl"
+
+        for path in (p1, p2):
+            field = parse("a lightweight 50mm cube")
+            mesh = field.collapse({"type": "mesh"})
+            export_stl(mesh, path)
+
+        assert p1.read_bytes() == p2.read_bytes()
+
+    def test_produces_valid_geometry(self):
+        """Generative output has valid vertices and faces."""
+        field = parse("a 50mm cube with voronoi 4 cells")
+        mesh = field.collapse({"type": "mesh"})
+        assert mesh["vertices"].ndim == 2
+        assert mesh["vertices"].shape[1] == 3
+        assert mesh["faces"].ndim == 2
+        assert mesh["faces"].shape[1] == 3
+        # All face indices reference valid vertices
+        assert np.all(mesh["faces"] >= 0)
+        assert np.all(mesh["faces"] < len(mesh["vertices"]))

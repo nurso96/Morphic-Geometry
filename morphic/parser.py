@@ -97,6 +97,9 @@ def parse(text: str) -> MorphicField:
     # Parse features (applied after base shape)
     _parse_features(text_lower, field)
 
+    # Parse optimizations (applied after features)
+    _parse_optimizations(text_lower, field)
+
     return field
 
 
@@ -249,3 +252,50 @@ def _parse_features(text: str, field: MorphicField) -> None:
             face=face,
             axis="y",
         )
+
+
+def _parse_optimizations(text: str, field: MorphicField) -> None:
+    """Extract optimization descriptions from text.
+
+    Matches patterns like:
+        "lightweight" → topology optimization, density=0.4
+        "topology optimized" → topology optimization, density=0.5
+        "grid lattice" → lattice infill, grid pattern
+        "bcc lattice with 5mm cells" → lattice infill, BCC, cell_size=5
+        "voronoi with 12 cells" → voronoi structure, 12 cells
+    """
+    # Lightweight → topology at 0.4 density
+    if re.search(r"\blightweight\b", text):
+        field.describe(ConstraintKind.OPTIMIZATION, kind="topology", density=0.4)
+        return
+
+    # Topology optimized
+    if re.search(r"\btopology\s+optimized?\b", text):
+        field.describe(ConstraintKind.OPTIMIZATION, kind="topology", density=0.5)
+        return
+
+    # Lattice patterns
+    lattice_match = re.search(r"\b(bcc|grid)?\s*lattice\b", text)
+    if lattice_match:
+        pattern = lattice_match.group(1) or "grid"
+        params: dict[str, Any] = {"kind": "lattice", "pattern": pattern}
+
+        # Cell size: "5mm cells" or "10mm cell"
+        cell_match = re.search(rf"{_NUM_UNIT}\s+cells?\b", text)
+        if cell_match:
+            params["cell_size"] = _to_mm(cell_match.group(1), cell_match.group(2))
+
+        field.describe(ConstraintKind.OPTIMIZATION, **params)
+        return
+
+    # Voronoi
+    if re.search(r"\bvoronoi\b", text):
+        params = {"kind": "voronoi"}
+
+        # Number of cells: "12 cells"
+        cells_match = re.search(r"(\d+)\s+cells?\b", text)
+        if cells_match:
+            params["num_cells"] = int(cells_match.group(1))
+
+        field.describe(ConstraintKind.OPTIMIZATION, **params)
+        return

@@ -27,6 +27,7 @@ from morphic.collapse.toolpath import (
     emit_gcode,
     generate_toolpath,
 )
+from morphic.collapse.generative import lattice_infill, topology_optimize, voronoi_structure
 from morphic.collapse.transform import mirror, rotate, scale, translate
 
 __all__ = [
@@ -43,6 +44,7 @@ __all__ = [
     "export_stl",
     "extrude_profile",
     "generate_toolpath",
+    "lattice_infill",
     "mesh_intersect",
     "mesh_stats",
     "mesh_subtract",
@@ -58,6 +60,8 @@ __all__ = [
     "scale",
     "slice_mesh",
     "solve",
+    "topology_optimize",
     "translate",
     "triangulate_polygon",
+    "voronoi_structure",
 ]

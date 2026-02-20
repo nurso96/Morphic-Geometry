@@ -145,6 +145,62 @@ class TestParseFeatures:
         assert params["face"] == "top"
 
 
+class TestParseOptimizations:
+    """Optimization extraction from text."""
+
+    def test_lightweight_topology(self):
+        field = parse("a lightweight 50mm cube")
+        opt_c = field.graph.constraints_by_kind(ConstraintKind.OPTIMIZATION)
+        assert len(opt_c) == 1
+        params = opt_c[0].params_dict
+        assert params["kind"] == "topology"
+        assert params["density"] == 0.4
+
+    def test_topology_optimized(self):
+        field = parse("a topology optimized 50mm cube")
+        opt_c = field.graph.constraints_by_kind(ConstraintKind.OPTIMIZATION)
+        assert len(opt_c) == 1
+        assert opt_c[0].params_dict["kind"] == "topology"
+        assert opt_c[0].params_dict["density"] == 0.5
+
+    def test_lattice_basic(self):
+        field = parse("a 50mm cube with lattice")
+        opt_c = field.graph.constraints_by_kind(ConstraintKind.OPTIMIZATION)
+        assert len(opt_c) == 1
+        assert opt_c[0].params_dict["kind"] == "lattice"
+        assert opt_c[0].params_dict["pattern"] == "grid"
+
+    def test_lattice_with_cell_size(self):
+        field = parse("a 50mm cube with lattice 5mm cells")
+        opt_c = field.graph.constraints_by_kind(ConstraintKind.OPTIMIZATION)
+        params = opt_c[0].params_dict
+        assert params["kind"] == "lattice"
+        assert params["cell_size"] == 5.0
+
+    def test_bcc_lattice(self):
+        field = parse("a 50mm cube with bcc lattice")
+        opt_c = field.graph.constraints_by_kind(ConstraintKind.OPTIMIZATION)
+        assert opt_c[0].params_dict["pattern"] == "bcc"
+
+    def test_voronoi(self):
+        field = parse("a 50mm cube with voronoi")
+        opt_c = field.graph.constraints_by_kind(ConstraintKind.OPTIMIZATION)
+        assert len(opt_c) == 1
+        assert opt_c[0].params_dict["kind"] == "voronoi"
+
+    def test_voronoi_with_num_cells(self):
+        field = parse("a 50mm cube with voronoi 12 cells")
+        opt_c = field.graph.constraints_by_kind(ConstraintKind.OPTIMIZATION)
+        params = opt_c[0].params_dict
+        assert params["kind"] == "voronoi"
+        assert params["num_cells"] == 12
+
+    def test_no_optimization_when_none_mentioned(self):
+        field = parse("a 50mm cube")
+        opt_c = field.graph.constraints_by_kind(ConstraintKind.OPTIMIZATION)
+        assert len(opt_c) == 0
+
+
 class TestParseErrors:
     """Error handling."""
 

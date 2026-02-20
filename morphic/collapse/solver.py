@@ -1,11 +1,12 @@
 """Constraint solver — orchestrates the full collapse pipeline.
 
 Resolves constraints in dependency order:
-    CLASS → DIMENSION → FEATURE (booleans) → MODIFIER
+    CLASS → DIMENSION → FEATURE (booleans) → MODIFIER → OPTIMIZATION
 
 This is where the constraint graph becomes geometry. The solver reads
 the active constraints, generates primitive shapes, applies boolean
-operations for features, and handles modifiers.
+operations for features, handles modifiers, and applies generative
+optimizations (topology, lattice, voronoi).
 
 The solver replaces direct calls to primitives.collapse_to_mesh(),
 adding support for features (hole, boss, slot) and modifiers (extrude).
@@ -36,6 +37,7 @@ def solve(constraints: list[Constraint]) -> dict[str, Any]:
     2. DIMENSION — extract dimensional parameters
     3. FEATURE — apply boolean operations (hole, boss, slot)
     4. MODIFIER — apply transformations (extrude)
+    5. OPTIMIZATION — apply generative collapse (topology, lattice, voronoi)
 
     Args:
         constraints: Active (non-retracted) constraints from a field.
@@ -66,6 +68,11 @@ def solve(constraints: list[Constraint]) -> dict[str, Any]:
     # Step 3: Apply MODIFIER constraints
     for modifier in modifiers:
         mesh = _apply_modifier(mesh, modifier, dims)
+
+    # Step 4: Apply OPTIMIZATION constraints (generative collapse)
+    optimizations = [c for c in constraints if c.kind == ConstraintKind.OPTIMIZATION]
+    for opt in optimizations:
+        mesh = _apply_optimization(mesh, opt)
 
     return mesh
 
@@ -278,5 +285,51 @@ def _apply_modifier(
             direction_vec = np.asarray(direction, dtype=np.float64)
             return extrude_profile(profile_2d, direction_vec, float(distance))
         return mesh
+    else:
+        return mesh
+
+
+def _apply_optimization(
+    mesh: dict[str, Any],
+    opt: Constraint,
+) -> dict[str, Any]:
+    """Apply an OPTIMIZATION constraint to the mesh via generative collapse.
+
+    Dispatches to topology_optimize, lattice_infill, or voronoi_structure
+    based on the 'kind' parameter. Unknown kinds pass through unchanged.
+
+    Uses lazy import to avoid circular dependencies (matches field.py pattern).
+    """
+    params = opt.params_dict
+    kind = params.get("kind", "")
+
+    # Lazy import to avoid circular deps
+    from morphic.collapse.generative import (
+        lattice_infill,
+        topology_optimize,
+        voronoi_structure,
+    )
+
+    if kind == "topology":
+        return topology_optimize(
+            mesh,
+            density=params.get("density", 0.5),
+            resolution=params.get("resolution", 8),
+            load_direction=params.get("load_direction"),
+        )
+    elif kind == "lattice":
+        return lattice_infill(
+            mesh,
+            cell_size=params.get("cell_size", 10.0),
+            pattern=params.get("pattern", "grid"),
+            resolution=params.get("resolution", 8),
+        )
+    elif kind == "voronoi":
+        return voronoi_structure(
+            mesh,
+            num_cells=params.get("num_cells", 8),
+            seed=params.get("seed"),
+            resolution=params.get("resolution", 8),
+        )
     else:
         return mesh

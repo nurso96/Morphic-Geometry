@@ -44,7 +44,8 @@ morphic/
 │   ├── stl.py        # Binary STL exporter (pure Python, computed normals)
 │   ├── transform.py  # Mesh transforms (translate, rotate, mirror, scale)
 │   ├── slicer.py     # Mesh slicer (plane-triangle intersection, contour chaining)
-│   └── toolpath.py   # Toolpath generation, G-code emission, arc detection (G2/G3)
+│   ├── toolpath.py   # Toolpath generation, G-code emission, arc detection (G2/G3)
+│   └── generative.py # Generative collapse (topology optimization, lattice infill, Voronoi)
 ├── log.py            # Constraint log (append-only, YAML serialization)
 └── manifest.py       # Manufacturing target declarations
 tests/
@@ -63,7 +64,8 @@ tests/
 ├── test_interface.py
 ├── test_slicer.py
 ├── test_toolpath.py
-└── test_log.py
+├── test_log.py
+└── test_generative.py
 ```
 
 ## Rules
@@ -73,7 +75,7 @@ tests/
 - Every public function needs a docstring explaining the morphic concept it implements.
 - Tests must prove statelessness — collapsing twice from the same constraints must produce identical output.
 - Boolean operations accept and return the standard mesh dict format: {"vertices": ndarray, "faces": ndarray, "manifold": bool}
-- The solver resolves constraints in dependency order: CLASS first, then DIMENSION, then FEATURE (booleans), then MODIFIER
+- The solver resolves constraints in dependency order: CLASS first, then DIMENSION, then FEATURE (booleans), then MODIFIER, then OPTIMIZATION
 - Parser converts all units to mm internally
 - STL export uses binary format (not ASCII) for file size efficiency
 - Manufacturing validation returns warnings, never silently modifies geometry
@@ -83,3 +85,6 @@ tests/
 - Collapse(target=gcode) goes directly from constraints to G-code — the STL never exists
 - Circular contours emit G2/G3 arc commands, not linearized G1 segments
 - G-code extrusion uses volumetric calculation: cross-section area / filament area * distance
+- Generative collapse (topology/lattice/voronoi) uses deterministic voxelization — no unseeded RNG, tie-breaking by grid index
+- Voxel-based outputs return manifold=False (consistent with boolean ops)
+- Default voxel resolution=8 for fast iteration; resolution=16-20 for production quality
