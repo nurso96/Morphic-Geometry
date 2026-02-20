@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.plugin-config/
+firebase-debug.log
+*.log
+.pytest_cache/
+dist/
+build/

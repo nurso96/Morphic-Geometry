@@ -1,0 +1,679 @@
+# MORPHIC GEOMETRY
+
+### A Stateless Natural-Language Geometric Computation Paradigm
+
+**Author:** Nick (CAD-AI)  
+**Paradigm Class:** Declarative-Generative Geometric Programming  
+**Status:** Foundational Specification v0.1  
+
+---
+
+## THE CORE THESIS
+
+Every CAD kernel ever built — OpenCASCADE, Parasolid, ACIS, CadQuery, even implicit-field SDF engines — makes the same foundational assumption:
+
+> *Geometry is data that must be constructed, stored, and mutated.*
+
+**Morphic Geometry rejects this entirely.**
+
+Geometry is not data. Geometry is a **collapse event**. A shape does not exist until a description forces it into existence — the same way a quantum measurement collapses a wavefunction. Before that moment, the shape exists only as **potential** — a stateless, dimensionless **morphic field** that contains every possible geometry simultaneously.
+
+This is not a metaphor. This is the computational model.
+
+---
+
+## PART I — THE MORPHIC FIELD (THE "BLOB")
+
+### 1.1 What Is It?
+
+The Morphic Field (`Ω`) is the fundamental computational unit. It is:
+
+- **Stateless** — it holds no vertices, no edges, no faces, no topology
+- **Unbounded** — it has no dimensions, no coordinate system, no origin
+- **Duplicable** — it can fork into `Ω₁, Ω₂, ... Ωₙ` before any collapse
+- **Representation-agnostic** — it is not a mesh, not a B-Rep, not a parametric solid, not an SDF — it is *pre-representational*
+
+Think of it as the **null constructor of all possible geometry.** It is the empty set's geometric dual — not "nothing," but "everything, uncommitted."
+
+```
+Ω = { all valid 3-manifolds } ∪ { all valid 2-manifolds } ∪ { all valid curves } ∪ { ∅ }
+```
+
+### 1.2 Why Stateless?
+
+Traditional kernels carry state:
+- OpenCASCADE: `TopoDS_Shape` holds a B-Rep tree with pointers to vertices/edges/faces
+- Mesh engines: Arrays of `[x,y,z]` vertices + face index buffers
+- SDF engines: A function `f(x,y,z) → distance` baked into a tree
+
+All of these **commit** to a representation before the designer has finished thinking. This is the fundamental error. The representation should be the **last** decision, not the first.
+
+Morphic Geometry delays commitment until the moment of **materialization** — when the shape must become a physical artifact (STL for printing, G-code for milling, toolpath for laser cutting). Until that moment, the shape is pure constraint-space.
+
+### 1.3 The Lifecycle
+
+```
+Ω (void) → Ω|C (constrained) → Ω|C|R (represented) → artifact
+   ↑            ↑                      ↑                    ↑
+ creation    description          materialization        manufacturing
+```
+
+---
+
+## PART II — SEMANTIC CRYSTALLIZATION
+
+### 2.1 Language as Geometry
+
+The human does not "build" a shape. The human **describes** a shape. The description progressively constrains the morphic field until only one valid geometry remains.
+
+Every natural-language token maps to one or more **geometric constraints**:
+
+| Human Language | Constraint Type | What It Collapses |
+|---|---|---|
+| "a box" | Topology + primitive class | `Ω → rectangular_prism(?)` |
+| "3 inches wide" | Dimensional bound | `width = 76.2mm` |
+| "with rounded edges" | Fillet/chamfer operator | `edge_treatment = fillet(r=?)` |
+| "that fits over the pipe" | Relational/mating constraint | `inner_geometry ≥ pipe.outer_geometry` |
+| "strong enough to hold 50 lbs" | Material + structural constraint | `min_wall_thickness(material, load)` |
+| "printable on my Ender 3" | Manufacturing constraint | `max_dims(220,220,250), min_feature(0.4mm)` |
+
+### 2.2 Progressive Constraint Resolution
+
+The description doesn't have to be complete or ordered. The system accepts **partial descriptions** and maintains a **constraint graph** — not a shape.
+
+```
+User: "I need a bracket"
+    → Ω|{class: bracket, topology: unknown, dims: unknown}
+    → System understands: L-shape or U-shape or T-shape, mounting holes probable
+
+User: "that mounts to 2020 aluminum extrusion"
+    → Ω|{class: bracket, mating: 2020_profile, slot_width: 6mm, bolt_pattern: M5}
+    → The mounting face has now crystallized. The rest is still fluid.
+
+User: "and holds a NEMA 17 stepper motor"
+    → Ω|{class: bracket, mating_A: 2020_profile, mating_B: NEMA17_faceplate}
+    → Two faces are now constrained. The bridge between them is still morphic.
+
+User: "make it as light as possible"
+    → Ω|{..., optimization: minimize_mass, constraint: structural_integrity}
+    → NOW the system can generative-design the bridge topology.
+```
+
+The shape **does not exist** until sufficient constraints have accumulated. There is no premature commitment to "a cube with holes cut in it." The geometry emerges from the constraints.
+
+### 2.3 Ambiguity Is Not an Error
+
+In traditional CAD, ambiguity crashes the kernel. In Morphic Geometry, ambiguity is **preserved as branching potential.**
+
+```
+User: "a container for my screws"
+    → Ω branches into:
+        Ω₁|{class: box, open_top: true}
+        Ω₂|{class: cylinder, lid: threaded}
+        Ω₃|{class: tray, compartmented: true}
+    → System can present branches OR wait for disambiguation
+    → "the round one" → Ω₂ survives, Ω₁ and Ω₃ are pruned
+```
+
+This is **not** "the AI guessing." This is the constraint space having multiple valid solutions. The field hasn't collapsed yet. It's mathematically honest.
+
+---
+
+## PART III — THE DUPLICATION PRIMITIVE
+
+### 3.1 Fork Before Collapse
+
+This is the key insight for multi-part assemblies. Before any morphic field crystallizes, it can **duplicate** itself. The duplicate is an identical void — same potential, zero state.
+
+```
+Ω.fork() → (Ω₁, Ω₂)
+```
+
+Each fork can then receive independent descriptions:
+
+```
+Ω₁ ← "a box with a lip around the top edge"
+Ω₂ ← "a lid that snaps onto Ω₁"
+```
+
+Notice: **Ω₂'s description references Ω₁.** This is a relational constraint, not a geometric dependency. The lid doesn't need to know Ω₁'s vertices — it needs to know Ω₁'s *lip geometry as an interface contract.*
+
+### 3.2 Interface Contracts
+
+When two morphic fields reference each other, they establish an **interface contract** — a shared constraint boundary:
+
+```
+Interface(Ω₁.lip, Ω₂.inner_rim) = {
+    clearance: 0.2mm,        // manufacturing tolerance
+    engagement: snap_fit,     // connection type
+    orientation: coaxial,     // alignment
+    separable: true           // not permanently bonded
+}
+```
+
+The interface contract is itself representation-agnostic. It doesn't say "these vertices must be 0.2mm apart." It says "when these two fields collapse, the resulting geometries must satisfy these relational constraints."
+
+### 3.3 Recursive Assembly
+
+Fork is recursive. An assembly of N parts is N forks:
+
+```
+Ω.fork(5) → (Ω_base, Ω_lid, Ω_hinge_L, Ω_hinge_R, Ω_latch)
+
+Ω_base ← "rectangular enclosure, 100x60x40mm, with hinge mounts on the back edge and a latch slot on the front"
+Ω_lid ← "fits Ω_base, piano-hinge compatible on back edge, latch tab on front"
+Ω_hinge_L ← "piano hinge leaf, interfaces Ω_base.hinge_mount_L and Ω_lid.hinge_mount_L"
+Ω_hinge_R ← "mirrors Ω_hinge_L"
+Ω_latch ← "spring latch, engages Ω_base.latch_slot and Ω_lid.latch_tab"
+```
+
+The entire assembly is defined **before any geometry exists.** It is pure relational constraint topology.
+
+---
+
+## PART IV — THE REPRESENTATION COLLAPSE
+
+### 4.1 When Does Geometry Actually Appear?
+
+Only when someone asks for it. Specifically, when a **materialization target** is declared:
+
+```
+materialize(Ω, target="fdm_printer", printer="ender3_v2")
+materialize(Ω, target="cnc_mill", stock="6061_aluminum", tool_diameter=3.175)
+materialize(Ω, target="laser_cut", material="3mm_acrylic")
+materialize(Ω, target="display", format="webgl_mesh")
+```
+
+The target **determines the representation:**
+
+| Target | Representation Chosen | Why |
+|---|---|---|
+| FDM Printer | Triangle mesh (STL) | Slicer requires triangulated surface |
+| CNC Mill | B-Rep + toolpath | Needs exact surface definitions for tool contact |
+| Laser Cutter | 2D profile (DXF/SVG) | Flat cutting, no 3D needed |
+| WebGL Display | Optimized triangle mesh | GPU rendering pipeline |
+| Structural Analysis | Tetrahedral volume mesh | FEA solver requirement |
+| Technical Drawing | Projected B-Rep + annotations | 2D views with dimensions |
+
+**The same morphic field produces different representations for different targets.** This is not "exporting to different formats." This is the field collapsing differently depending on the measurement apparatus — exactly like quantum mechanics.
+
+### 4.2 The Collapse Function
+
+```
+collapse(Ω|C, target) → Geometry
+
+Where:
+    Ω|C = morphic field with accumulated constraints
+    target = materialization target with its own constraint set
+    Geometry = the first valid representation satisfying all constraints
+```
+
+The collapse function is where the actual computational geometry happens. But crucially, it is a **pure function** — no mutation, no side effects, no stored state. Given the same field and target, it always produces the same geometry.
+
+This means:
+- **No undo/redo stack** — just re-collapse from the constraint history
+- **No file corruption** — there is no file, only a constraint log
+- **No version conflicts** — constraints are append-only and commutative
+- **No kernel crashes from boolean failures** — booleans don't exist until collapse
+
+### 4.3 Representation Algebra
+
+During collapse, the system must solve for geometry. The solver isn't a fixed algorithm — it's a **representation algebra** that selects and composes geometric primitives based on constraints:
+
+```
+Primitive Operations (computed at collapse time):
+    extrude(profile, direction, distance)
+    revolve(profile, axis, angle)
+    sweep(profile, path)
+    loft(profiles[], guide_curves[])
+    offset(surface, distance)
+    fillet(edges[], radius)
+    chamfer(edges[], distance)
+    boolean(A, B, operation)     // union, subtract, intersect
+    pattern(body, transform, count)
+    shell(body, thickness, open_faces[])
+    
+Generative Operations (optimization-based):
+    topology_optimize(volume, loads, constraints, target_mass_fraction)
+    lattice_fill(volume, cell_type, density_field)
+    voronoi_structure(volume, seed_points, wall_thickness)
+    conformal_flow(volume, inlet, outlet, flow_constraints)
+```
+
+The collapse function composes these operations based on the constraint graph. A "bracket" might collapse as:
+
+```
+extrude(L_profile, z, 5mm)
+→ fillet(inner_corner, 3mm)
+→ boolean_subtract(mounting_holes)
+→ topology_optimize(remaining_volume, loads, 0.4_mass_fraction)
+```
+
+But this operation sequence is **generated**, not written. The human never sees it. The human said "a lightweight bracket that mounts to 2020 extrusion and holds a NEMA 17." The rest is inference.
+
+---
+
+## PART V — THE LANGUAGE ARCHITECTURE
+
+### 5.1 Not a Programming Language
+
+Morphic Geometry has no syntax. There are no keywords, no brackets, no semicolons, no variable declarations. There is only natural language processed through four semantic layers:
+
+```
+Layer 0: RAW INTENT
+    "I need something to hold my phone on my bike handlebars"
+
+Layer 1: ENTITY EXTRACTION
+    {object: holder/mount, target: phone, attachment: bike_handlebars}
+
+Layer 2: CONSTRAINT INFERENCE
+    {
+        interface_A: {type: clamp, target: cylindrical_bar, diameter_range: 22-32mm},
+        interface_B: {type: cradle, target: phone, width_range: 65-85mm},
+        environment: {vibration: high, weather: outdoor, orientation: portrait+landscape},
+        structural: {load: 0.2kg_static + vibration_dynamic}
+    }
+
+Layer 3: GEOMETRIC CONSTRAINT GRAPH
+    {
+        nodes: [clamp_body, cradle_body, bridge],
+        edges: [
+            clamp_body.top → bridge.bottom,
+            bridge.top → cradle_body.bottom
+        ],
+        constraints: [
+            clamp_body.inner_profile ≈ cylinder(r=11-16mm),
+            clamp_body.closure = screw_tightened OR snap_fit,
+            cradle_body.inner_width = phone.width + 2mm_clearance,
+            bridge.stiffness ≥ threshold(vibration_profile),
+        ]
+    }
+```
+
+### 5.2 Semantic Atoms
+
+The language understands geometric primitives not as code constructs but as **semantic atoms** — meaning-units that carry geometric implications:
+
+```
+OBJECT ATOMS:
+    "box" → rectangular_prism, six_faces, all_right_angles
+    "tube" → hollow_cylinder, wall_thickness_required
+    "bracket" → L_or_U_profile, mounting_interface, load_bearing
+    "housing" → enclosed_volume, access_opening, internal_features
+    "gear" → tooth_profile, pitch_circle, pressure_angle
+
+MODIFIER ATOMS:
+    "thin" → reduce_thickness_dimension, wall_constraint
+    "hollow" → shell_operation, specify_wall_thickness
+    "tapered" → draft_angle OR loft_between_scales
+    "reinforced" → add_ribs OR increase_thickness OR add_gussets
+    "snap-fit" → cantilever_beam_geometry, undercut_required
+
+RELATION ATOMS:
+    "fits inside" → clearance_constraint, B.outer ≤ A.inner
+    "mounts to" → interface_constraint, fastener_pattern
+    "slides along" → linear_bearing_constraint, clearance_fit
+    "hinges on" → revolute_joint, pin_diameter, bearing_surface
+    "threads into" → helical_feature, pitch, major_diameter
+```
+
+### 5.3 Context Windows as Geometric Memory
+
+The "program" is the conversation. The constraint history IS the source code. Every utterance either adds, modifies, or removes constraints:
+
+```
+t₀: "make a box"                    → +{class: box}
+t₁: "100mm on each side"            → +{dims: 100x100x100}
+t₂: "actually, make it 150 long"    → Δ{dims: 150x100x100}
+t₃: "hollow it out, 3mm walls"      → +{shell: 3mm}
+t₄: "put a hole in one end"         → +{feature: hole, face: end}
+t₅: "for a 1/2 inch pipe"           → +{hole.diameter: 12.7mm + clearance}
+t₆: "needs to be waterproof"        → +{constraint: sealed_joints, no_porosity}
+t₇: "forget the hole"               → -{feature: hole}  // constraint retraction
+```
+
+**The conversation IS the CAD file.** There is no separate save format. The constraint log is:
+- Human-readable (it's literally the conversation)
+- Diffable (each utterance is an atomic change)
+- Branchable (fork the conversation = fork the design)
+- Replayable (replay constraints = regenerate geometry)
+
+---
+
+## PART VI — MANUFACTURING BRIDGE
+
+### 6.1 The Printer as a Constraint
+
+In Morphic Geometry, a 3D printer is not an output device. It is a **constraint source.** When you declare your target printer, you're adding constraints to the morphic field:
+
+```
+declare_target("fdm_printer", {
+    make: "Creality",
+    model: "Ender 3 V2",
+    build_volume: [220, 220, 250],      // mm
+    nozzle_diameter: 0.4,                // mm
+    min_layer_height: 0.08,              // mm
+    max_layer_height: 0.32,              // mm
+    min_wall_thickness: 0.4,             // = nozzle_diameter
+    max_overhang_angle: 45,              // degrees from vertical
+    max_bridge_length: 10,               // mm unsupported span
+    bed_adhesion: "textured_PEI",
+    filament: "PLA",
+    heated_bed: true,
+    max_bed_temp: 100,                   // °C
+    max_hotend_temp: 260,                // °C
+})
+```
+
+These constraints **propagate backward** into the morphic field. If the user described a feature with a 0.2mm wall, and the nozzle is 0.4mm, the system knows this is impossible BEFORE attempting to generate geometry.
+
+### 6.2 Design-for-Manufacturing as Constraint Propagation
+
+Traditional workflow: Design → Check → Redesign → Check → Print → Fail → Redesign
+
+Morphic workflow: The constraints are there from the beginning. The geometry that emerges is **already manufacturable** because manufacturing constraints were part of the collapse function.
+
+```
+Manufacturability constraints auto-injected at collapse:
+
+FDM-specific:
+    - No unsupported overhangs > max_overhang_angle (or auto-add supports)
+    - No features smaller than nozzle_diameter
+    - Wall thickness ≥ nozzle_diameter × n_perimeters
+    - Hole diameter compensation for shrinkage
+    - Orientation optimization for strength along load paths
+    - Seam placement away from visible/structural surfaces
+
+CNC-specific:
+    - No internal corners sharper than tool_radius
+    - No features deeper than tool_length
+    - Minimum wall thickness for chatter avoidance
+    - Draft angles for workholding
+
+Injection Molding-specific:
+    - Uniform wall thickness
+    - Draft angles on all vertical faces
+    - No undercuts (or add side actions)
+    - Gate location optimization
+    - Sink mark prevention
+```
+
+### 6.3 Direct-to-Firmware Path
+
+The ultimate endpoint: the morphic field collapses not into an STL that gets sliced, but **directly into motion commands.**
+
+```
+Traditional:  NL → Geometry → STL → Slicer → G-code → Firmware → Motion
+Morphic:      NL → Constraints → Collapse(target=motion) → Motion
+
+The slicer IS the collapse function.
+The STL never exists.
+```
+
+This is achievable because the collapse function has access to:
+- The full constraint graph (what the shape IS)
+- The printer constraints (what the printer CAN DO)
+- The material model (how the material BEHAVES)
+
+It can generate toolpaths directly from constraints without the intermediate triangle mesh. A cylinder doesn't need to be approximated as 72 flat facets and then sliced — it can be recognized as a cylinder and converted directly to circular motion commands.
+
+```
+Constraint: cylinder(r=25mm, h=50mm, wall=1.2mm)
+Printer: nozzle=0.4mm, layer_height=0.2mm
+
+Direct collapse to motion:
+    for layer in 0..250:  // 50mm / 0.2mm
+        z = layer × 0.2
+        emit: G1 Z{z} F{travel_speed}
+        // 3 perimeters × 0.4mm = 1.2mm wall
+        for perimeter in [25.0, 24.6, 24.2]:
+            emit: G2 X{perimeter} Y0 I{-perimeter} J0 F{print_speed}
+```
+
+The "STL" never existed. The firmware received mathematically exact circular arcs instead of linearized polygon approximations.
+
+---
+
+## PART VII — COMPUTATIONAL MODEL
+
+### 7.1 It's Not Object-Oriented. It's Not Functional. It's Morphic.
+
+| Paradigm | Core Unit | Mutation | State |
+|---|---|---|---|
+| Imperative (C++) | Variable | Mutates in place | Everywhere |
+| Object-Oriented | Object | Methods mutate internal state | Encapsulated |
+| Functional | Function | Immutable, transform | Nowhere (pure) |
+| **Morphic** | **Field** | **Constraints accumulate** | **Deferred until collapse** |
+
+The morphic paradigm is closest to **constraint logic programming** (like Prolog) crossed with **lazy evaluation** (like Haskell) crossed with **generative design** (like topology optimization).
+
+But it differs from all three:
+- Unlike Prolog, constraints are geometric, not logical predicates
+- Unlike Haskell, the "thunk" is a geometric field, not a computation
+- Unlike topology optimization, the design space is shaped by natural language, not just loads and boundaries
+
+### 7.2 The Constraint Graph
+
+The internal representation is a **directed acyclic graph** (DAG) of constraints:
+
+```
+            ┌─────────────┐
+            │  "a bracket" │ (class constraint)
+            └──────┬──────┘
+                   │
+        ┌──────────┼──────────┐
+        ▼          ▼          ▼
+   ┌─────────┐ ┌────────┐ ┌──────────┐
+   │ mounts  │ │ holds  │ │ lightweight│
+   │ to 2020 │ │ NEMA17 │ │          │
+   └────┬────┘ └───┬────┘ └────┬─────┘
+        │          │           │
+        ▼          ▼           ▼
+   ┌─────────┐ ┌────────┐ ┌──────────────┐
+   │M5 slot  │ │M3 bolt │ │ topo_optimize │
+   │pattern  │ │pattern │ │ mass < 40%   │
+   └─────────┘ └────────┘ └──────────────┘
+```
+
+Each node is a constraint. Edges represent dependency. The collapse function performs a topological sort and resolves constraints from leaves to root.
+
+### 7.3 Conflict Resolution
+
+When constraints conflict, the system has a priority hierarchy:
+
+```
+1. PHYSICS (non-negotiable)
+   - Cannot violate material properties
+   - Cannot create self-intersecting geometry
+   - Must be a valid manifold
+
+2. MANUFACTURING (hard constraints from target)
+   - Must be producible on declared equipment
+   - Must respect material and process limits
+
+3. DIMENSIONAL (explicit numbers from user)
+   - User-specified dimensions are respected exactly
+   - Unless they conflict with #1 or #2
+
+4. RELATIONAL (interface contracts between parts)
+   - Mating features must be compatible
+   - Clearances must be maintained
+
+5. AESTHETIC / OPTIMIZATION (soft constraints)
+   - "lightweight" → minimize mass (within other constraints)
+   - "smooth" → maximize surface quality
+   - "organic" → prefer curved surfaces
+   
+6. INFERRED (system's best guess)
+   - Default fillet radii, wall thicknesses, etc.
+   - Can always be overridden by user
+```
+
+---
+
+## PART VIII — WHAT THIS REPLACES
+
+### 8.1 Death of the Kernel
+
+Traditional CAD kernel responsibilities and what replaces them in Morphic:
+
+| Kernel Responsibility | Traditional (C++) | Morphic Equivalent |
+|---|---|---|
+| Shape representation | B-Rep data structure | Constraint graph (no shape until collapse) |
+| Boolean operations | BOP algorithms on B-Rep | Constraint composition ("with a hole" = subtract constraint) |
+| Fillet/chamfer | Edge traversal + surface offset | Modifier constraint on edge set |
+| Geometric queries | Ray casting, distance calc | Collapse-on-demand for specific query |
+| Healing/repair | Topology fixing heuristics | No broken geometry (constraints produce valid manifolds) |
+| File I/O | STEP/IGES/BREP parsers | Constraint log (human-readable text) |
+| Undo/Redo | Command pattern + state stack | Constraint retraction from append-only log |
+
+### 8.2 What the LLM Does
+
+The LLM is not a "frontend" to a traditional kernel. The LLM IS the semantic parser. It performs:
+
+1. **Entity recognition** — "bracket," "hole," "mounting surface"
+2. **Constraint extraction** — "3mm wall" → thickness=3mm
+3. **Relation mapping** — "fits onto the base" → interface contract
+4. **Ambiguity resolution** — asking clarifying questions or branching
+5. **World knowledge injection** — knowing NEMA17 bolt patterns without being told
+6. **Manufacturing awareness** — knowing FDM can't do 0.1mm walls
+
+The LLM is Layer 0-2 of the architecture. The constraint solver and collapse function are Layer 3 — this is where traditional computational geometry lives, but it's invoked **only at collapse time**, not during design.
+
+---
+
+## PART IX — THE CONSTRAINT LOG FORMAT
+
+### 9.1 Append-Only, Human-Readable, Machine-Parseable
+
+The "file format" of Morphic Geometry is the constraint log. It looks like this:
+
+```yaml
+morphic_log:
+  version: "0.1"
+  created: "2026-02-19T00:00:00Z"
+  target: {type: fdm, printer: ender3_v2, material: PLA}
+  
+  fields:
+    - id: Ω₁
+      constraints:
+        - t0: {type: class, value: "enclosure"}
+        - t1: {type: dimension, width: 100, height: 60, depth: 40, unit: mm}
+        - t2: {type: feature, kind: "hinge_mount", face: "back", count: 2}
+        - t3: {type: feature, kind: "latch_slot", face: "front", count: 1}
+        - t4: {type: shell, thickness: 2.0, open_faces: ["top"]}
+      
+    - id: Ω₂
+      constraints:
+        - t0: {type: class, value: "lid"}
+        - t1: {type: interface, target: "Ω₁", relationship: "covers_top"}
+        - t2: {type: feature, kind: "hinge_mount", face: "back", count: 2}
+        - t3: {type: feature, kind: "latch_tab", face: "front", count: 1}
+
+  interfaces:
+    - between: [Ω₁.hinge_mount_0, Ω₂.hinge_mount_0]
+      type: revolute_joint
+      clearance: 0.3mm
+    - between: [Ω₁.hinge_mount_1, Ω₂.hinge_mount_1]
+      type: revolute_joint
+      clearance: 0.3mm
+    - between: [Ω₁.latch_slot, Ω₂.latch_tab]
+      type: snap_engagement
+      clearance: 0.2mm
+```
+
+### 9.2 Why This Matters
+
+This log is:
+- **Versionable** — every constraint is timestamped, git-diffable
+- **Forkable** — branch the log = branch the design
+- **Replayable** — delete last 3 constraints = undo 3 steps
+- **Shareable** — another human (or AI) can read it and understand the design intent
+- **Portable** — no proprietary binary format, no kernel lock-in
+- **Tiny** — the log for a complex assembly might be 2KB. The STL might be 20MB.
+
+---
+
+## PART X — IMPLEMENTATION STRATEGY
+
+### 10.1 What Needs to Be Built
+
+```
+┌─────────────────────────────────────────────────┐
+│              NATURAL LANGUAGE INPUT              │
+│         (conversation = program source)          │
+└──────────────────────┬──────────────────────────┘
+                       │
+                       ▼
+┌─────────────────────────────────────────────────┐
+│            SEMANTIC PARSER (LLM Layer)           │
+│  Entity extraction, constraint inference,        │
+│  world knowledge, disambiguation                 │
+└──────────────────────┬──────────────────────────┘
+                       │
+                       ▼
+┌─────────────────────────────────────────────────┐
+│           CONSTRAINT GRAPH ENGINE                │
+│  Append-only constraint accumulation,            │
+│  conflict detection, interface contracts,        │
+│  dependency resolution                           │
+└──────────────────────┬──────────────────────────┘
+                       │
+                       ▼
+┌─────────────────────────────────────────────────┐
+│            COLLAPSE FUNCTION                     │
+│  Constraint → Geometry solver                    │
+│  Representation selection based on target        │
+│  Generative design / topology optimization       │
+└──────────────────────┬──────────────────────────┘
+                       │
+            ┌──────────┼──────────┐
+            ▼          ▼          ▼
+       ┌────────┐ ┌────────┐ ┌────────┐
+       │  Mesh  │ │ B-Rep  │ │Toolpath│
+       │  (STL) │ │ (STEP) │ │(G-code)│
+       └────────┘ └────────┘ └────────┘
+```
+
+### 10.2 Build Order (What to Build First)
+
+**Phase 1: Constraint Engine** — The DAG of constraints with append/retract. No geometry yet. Just prove that natural language can be decomposed into a valid constraint graph.
+
+**Phase 2: Primitive Collapse** — Collapse simple constraint graphs (box, cylinder, extrude-from-profile) into triangle meshes. Prove that the constraint→geometry pipeline works for basic shapes.
+
+**Phase 3: Boolean Collapse** — Handle "with a hole," "cut out," "added to." Prove constraint composition produces valid boolean results without a persistent B-Rep.
+
+**Phase 4: Interface Contracts** — Multi-field systems. Fork, describe independently, mate via interfaces. Prove that multi-part assemblies work without shared state.
+
+**Phase 5: Manufacturing Collapse** — Direct-to-toolpath. Skip STL for FDM targets. Prove that mathematical exact geometry produces better print quality than triangulated approximations.
+
+**Phase 6: Generative Collapse** — Topology optimization, lattice infill, conformal cooling. The morphic field collapses into optimized geometry, not just described geometry.
+
+---
+
+## APPENDIX A — NAMING
+
+**Morphic** — from Greek *morphē* (form, shape). The field takes form. The form is not stored — it is summoned.
+
+**Collapse** — borrowed from quantum mechanics. The wavefunction of possible geometries collapses to a single state upon observation (materialization).
+
+**Field** — the pre-geometric space of all possible shapes satisfying current constraints.
+
+**Crystallization** — the progressive constraining of the field. Each description token is a seed crystal that forces local structure.
+
+---
+
+## APPENDIX B — COMPARISON TO EXISTING APPROACHES
+
+| System | What It Actually Is | How Morphic Differs |
+|---|---|---|
+| ChatGPT + OpenSCAD | LLM writes imperative code | Morphic has no code — just constraints |
+| CadQuery | Python API over OCCT kernel | Still imperative, still B-Rep state |
+| nTopology/Implicit | SDF functions composed in graph | Committed to SDF representation |
+| Fusion 360 Generative | Topo-opt on pre-defined design space | Morphic defines the space from language |
+| SolidWorks + AI assist | AI suggests features in traditional CAD | Still GUI-driven, still B-Rep kernel |
+| **Morphic Geometry** | **Constraint field → collapse → artifact** | **No state, no syntax, no representation until needed** |
+
+---
+
+*"The shape was always there. The language just gave it permission to exist."*
