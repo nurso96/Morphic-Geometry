@@ -17,15 +17,32 @@ from morphic.collapse.mesh import (
 )
 from morphic.collapse.primitives import collapse_to_mesh
 from morphic.collapse.solver import solve
+from morphic.collapse.slicer import Layer, LayerContour, slice_mesh
 from morphic.collapse.stl import export_stl, read_stl_header
+from morphic.collapse.toolpath import (
+    MoveType,
+    Toolpath,
+    ToolpathMove,
+    collapse_to_gcode,
+    emit_gcode,
+    generate_toolpath,
+)
 from morphic.collapse.transform import mirror, rotate, scale, translate
 
 __all__ = [
+    "Layer",
+    "LayerContour",
+    "MoveType",
+    "Toolpath",
+    "ToolpathMove",
+    "collapse_to_gcode",
     "collapse_to_mesh",
     "compute_bounding_box",
     "compute_face_normal",
+    "emit_gcode",
     "export_stl",
     "extrude_profile",
+    "generate_toolpath",
     "mesh_intersect",
     "mesh_stats",
     "mesh_subtract",
@@ -39,6 +56,7 @@ __all__ = [
     "revolve_profile",
     "rotate",
     "scale",
+    "slice_mesh",
     "solve",
     "translate",
     "triangulate_polygon",

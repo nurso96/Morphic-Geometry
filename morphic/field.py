@@ -142,6 +142,15 @@ class MorphicField:
         if target_type == "mesh":
             from morphic.collapse.solver import solve
             result = solve(self._graph.active_constraints())
+        elif target_type == "gcode":
+            from morphic.collapse.toolpath import collapse_to_gcode
+            profile = target.get("profile")
+            layer_height = target.get("layer_height")
+            result = collapse_to_gcode(
+                self._graph.active_constraints(),
+                profile=profile,
+                layer_height=layer_height,
+            )
         else:
             raise ValueError(f"Unknown collapse target type: {target_type!r}")
 

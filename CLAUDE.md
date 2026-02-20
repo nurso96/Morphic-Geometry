@@ -14,6 +14,9 @@ A stateless natural-language geometric computation engine. Geometry does not exi
 Natural Language → Parser → Constraint Graph Engine → Collapse Function → Mesh → STL Export
                                                                         ↓
                                                               Manufacturing Validation
+                                                                        ↓
+                                                     Collapse(target=gcode) → Slicer → Toolpath → G-code
+                                                                              (STL never exists)
 ```
 
 ## Tech Stack
@@ -39,7 +42,9 @@ morphic/
 │   ├── solver.py     # Constraint → geometry resolver (orchestrates everything)
 │   ├── mesh.py       # Mesh utilities (degenerate removal, bbox, optimization)
 │   ├── stl.py        # Binary STL exporter (pure Python, computed normals)
-│   └── transform.py  # Mesh transforms (translate, rotate, mirror, scale)
+│   ├── transform.py  # Mesh transforms (translate, rotate, mirror, scale)
+│   ├── slicer.py     # Mesh slicer (plane-triangle intersection, contour chaining)
+│   └── toolpath.py   # Toolpath generation, G-code emission, arc detection (G2/G3)
 ├── log.py            # Constraint log (append-only, YAML serialization)
 └── manifest.py       # Manufacturing target declarations
 tests/
@@ -56,6 +61,8 @@ tests/
 ├── test_e2e.py
 ├── test_transform.py
 ├── test_interface.py
+├── test_slicer.py
+├── test_toolpath.py
 └── test_log.py
 ```
 
@@ -73,3 +80,6 @@ tests/
 - Assembly fields collapse independently — no field knows about any other field's geometry
 - Interface contracts are relational constraints, not geometric dependencies
 - Mesh transforms are pure functions — they never modify the input mesh
+- Collapse(target=gcode) goes directly from constraints to G-code — the STL never exists
+- Circular contours emit G2/G3 arc commands, not linearized G1 segments
+- G-code extrusion uses volumetric calculation: cross-section area / filament area * distance
