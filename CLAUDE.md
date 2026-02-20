@@ -34,6 +34,10 @@ morphic/
 ├── parser.py         # NL → constraint extraction (regex-based, no LLM)
 ├── manifest.py       # Printer profiles, manufacturing validation
 ├── interface.py      # Interface contracts, Assembly class, multi-part systems
+├── cli.py            # CLI entry point — python -m morphic "description"
+├── preview.py        # HTML 3D preview generator (Three.js, self-contained)
+├── semantic.py       # LLM semantic parser (optional, falls back to regex)
+├── __main__.py       # Module entry point for python -m morphic
 ├── collapse/
 │   ├── __init__.py
 │   ├── primitives.py # Primitive geometry generators (box, cylinder, sphere)
@@ -65,7 +69,10 @@ tests/
 ├── test_slicer.py
 ├── test_toolpath.py
 ├── test_log.py
-└── test_generative.py
+├── test_generative.py
+├── test_cli.py
+├── test_preview.py
+└── test_semantic.py
 ```
 
 ## Rules
@@ -88,3 +95,7 @@ tests/
 - Generative collapse (topology/lattice/voronoi) uses deterministic voxelization — no unseeded RNG, tie-breaking by grid index
 - Voxel-based outputs return manifold=False (consistent with boolean ops)
 - Default voxel resolution=8 for fast iteration; resolution=16-20 for production quality
+- CLI is a thin orchestration layer — no new state, no mutation, just wires existing pure functions to I/O
+- Preview generates self-contained HTML — no server dependencies, Three.js loaded from CDN
+- Semantic parser is optional — regex parser is always the first attempt, LLM is fallback only
+- The Anthropic SDK is a soft dependency — conditional import, helpful error if missing
